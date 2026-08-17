@@ -11,35 +11,35 @@ const { reportPath } = Astro.props;
 ---
 
 <p>
-	If you use a job matrix in your workflow (e.g., to test across multiple versions), ensure you set
-	the <code>job_name</code> input (or <code>MERGIFY_JOB_NAME</code> environment variable) so <strong
-		>CI Insights</strong
-	> can properly distinguish reports for each matrix job.
+	If you use a job matrix in your workflow (e.g., to test across multiple versions), every leg
+	reports the same job name, because GitHub Actions gives them all one <code>GITHUB_JOB</code>. Set
+	<code>MERGIFY_TEST_JOB_NAME</code> on the job so <strong>CI Insights</strong> can tell the reports apart:
 </p>
-<p>For example, with:</p>
 <Code
 	code={`jobs:
   example_matrix:
     strategy:
       matrix:
-        version: [10, 12, 14]`}
+        version: [10, 12, 14]
+    env:
+      MERGIFY_TEST_JOB_NAME: example_matrix (\${{ matrix.version }})`}
 	lang="yaml"
 />
-<p>Your upload step should look like:</p>
+<p>Your upload step stays as it is:</p>
 <Code
 	code={`- name: Mergify CI Upload
   if: success() || failure()
   uses: mergifyio/gha-mergify-ci@${ghaMergifyCiVersion.version}
   with:
-    job_name: example_matrix (\${{ matrix.version }})
     token: \${{ secrets.MERGIFY_TOKEN }}
     report_path: ${reportPath}
     test_step_outcome: \${{ steps.tests.outcome }}`}
 	lang="yaml"
 />
-<Aside type="tip">
+<Aside type="caution">
 	<p>
-		Setting <code>job_name</code> helps <strong>CI Insights</strong> group and display reports correctly
-		for each matrix variation.
+		Set <code>MERGIFY_TEST_JOB_NAME</code> on the job, so every step in it sees the same name. A
+		step's <code>env</code> applies to that step alone, so a name set on the step that runs your
+		tests never reaches the upload step.
 	</p>
 </Aside>
